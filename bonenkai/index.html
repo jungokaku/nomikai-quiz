@@ -546,7 +546,7 @@ function makeQR(){
   if(canSend())document.body.classList.add('live');
 }
 function initLive(){
-  const cfg=window.FB_CONFIG;
+  const cfg=(window.FB_CONFIG&&window.FB_CONFIG.databaseURL)?window.FB_CONFIG:(window.APP_CONFIG&&window.APP_CONFIG.firebase);
   if(!cfg||!cfg.databaseURL||!window.firebase){$('#st').textContent='受信：未設定（config.js）';return}
   try{firebase.initializeApp(cfg);db=firebase.database()}catch(e){$('#st').textContent='受信：接続エラー';return}
   document.body.classList.add('live');

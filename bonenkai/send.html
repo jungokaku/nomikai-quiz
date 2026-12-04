@@ -77,7 +77,8 @@ input[type=file]{font-size:15px;color:var(--mute)}
 const $=s=>document.querySelector(s);
 const ROOT=window.BONENKAI_ROOT||'bonenkai/2026',CHUNK=400000,MAXMB=15;
 let db=null;
-try{if(window.FB_CONFIG&&FB_CONFIG.databaseURL&&window.firebase){firebase.initializeApp(FB_CONFIG);db=firebase.database()}}catch(e){}
+const CFG=(window.FB_CONFIG&&window.FB_CONFIG.databaseURL)?window.FB_CONFIG:(window.APP_CONFIG&&window.APP_CONFIG.firebase);
+try{if(CFG&&CFG.databaseURL&&window.firebase){firebase.initializeApp(CFG);db=firebase.database()}}catch(e){}
 if(!db)$('#off').classList.add('on');
 
 function toast(m,err){const t=$('#toast');t.textContent=m;t.classList.toggle('err',!!err);t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),3200)}
