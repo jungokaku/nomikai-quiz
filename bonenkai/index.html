@@ -185,6 +185,15 @@ body.chat.live .qrs{opacity:1}
 </style>
 <div class="qrs" aria-hidden="true"><p>スマホから<br>メッセージ・写真・曲を<br>送れます</p><div class="qrbox" id="qr_small"></div></div>
 <div class="np" id="np"></div>
+<style>
+.qov{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:rgba(4,19,14,.88);opacity:0;pointer-events:none;transition:opacity .6s}
+.qov.on{opacity:1}
+.qov div{text-align:center}
+.qov h2{margin:0 0 3vh;font-size:clamp(28px,4.6vw,88px);color:var(--gold2);font-weight:800}
+.qov .qrbox{width:52vh;height:52vh;margin:0 auto;background:#fff;padding:2vh;border-radius:14px}
+.qov p{margin:3vh 0 0;font-size:clamp(16px,2.2vw,40px);color:var(--ink)}
+</style>
+<div class="qov" id="qov" aria-hidden="true"><div><h2 class="min">メッセージ・写真・曲を送ろう</h2><div class="qrbox" id="qr_ov"></div><p>カメラでQRを読み取ってください</p></div></div>
 
 <style>
 .bar{position:fixed;left:50%;bottom:3.4vh;transform:translateX(-50%);z-index:10;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;max-width:calc(100vw - 32px);padding:10px 12px;background:var(--panel);border:1px solid rgba(233,196,106,.35);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.5);transition:opacity .4s}
@@ -224,6 +233,8 @@ button.hot{background:var(--red);border-color:var(--red)}
   <button id="b_set">設定</button>
   <button id="b_full">全画面</button>
   <button id="b_skip">次の曲</button>
+  <button id="b_qr">QR表示</button>
+  <button id="b_pause">切替停止</button>
   <span class="st" id="st">受信：未設定</span>
 </nav>
 
@@ -258,7 +269,7 @@ button.hot{background:var(--red);border-color:var(--red)}
     <p class="note" id="ph_n" style="margin:4px 0 0">写真：未選択（ページを開き直したら選び直してください）</p>
     <label style="margin-top:12px">BGM用の音楽ファイル（MP3など・複数可。著作権上利用できる音源を使ってください）<input type="file" id="s_files" accept="audio/*" multiple></label>
     <p class="keys">
-      <kbd>→</kbd><kbd>←</kbd>/<kbd>Space</kbd> シーン移動　<kbd>1</kbd>〜<kbd>6</kbd> シーン直接　<kbd>M</kbd> BGM停止/再生　<kbd>P</kbd> ファンファーレ　<kbd>D</kbd> ドラムロール　<kbd>F</kbd> 全画面　<kbd>S</kbd> 設定　<kbd>H</kbd> 操作バーを隠す　<kbd>N</kbd> 次の曲　<kbd>X</kbd> 表示中の投稿を非表示
+      <kbd>→</kbd><kbd>←</kbd>/<kbd>Space</kbd> シーン移動　<kbd>1</kbd>〜<kbd>6</kbd> シーン直接　<kbd>M</kbd> BGM停止/再生　<kbd>P</kbd> ファンファーレ　<kbd>D</kbd> ドラムロール　<kbd>F</kbd> 全画面　<kbd>S</kbd> 設定　<kbd>H</kbd> 操作バーを隠す　<kbd>N</kbd> 次の曲　<kbd>X</kbd> 表示中の投稿を非表示　<kbd>Q</kbd> QRを大きく表示　<kbd>Z</kbd> 画面の自動切替を停止/再開
     </p>
     <div class="row">
       <button type="button" id="b_reset">初期値に戻す</button>
@@ -483,10 +494,12 @@ loop();
 /* ---------- 歓談画面の自動切替 ---------- */
 const PN=[...document.querySelectorAll('#s-chat .pn')];
 let seqI=0,seqT=null,msgI=0,altPost=false,curPost=null,db=null,posts=[],newQ=[];
-const SEQ=()=>(album.length?['clock','album','qr','msg','album','days','msg','album','fire','msg']:['clock','qr','msg','days','msg','fire','msg']).filter(k=>db||k!=='qr');
+let paused=false;
+const canSend=()=>!!db||/github\.io$/.test(location.hostname);
+const SEQ=()=>(album.length?['clock','album','qr','msg','album','days','msg','album','fire','msg']:['clock','qr','msg','days','msg','fire','msg']).filter(k=>canSend()||k!=='qr');
 /* 今年の写真スライドショー */
 let album=[],ai=0,alT=null,alFlip=false;
-function albumNext(){if(!album.length)return;const a=$('#al_a'),b=$('#al_b'),nx=alFlip?a:b,pv=alFlip?b:a;alFlip=!alFlip;
+function albumNext(){if(!album.length||(paused&&$('#al_a').src))return;const a=$('#al_a'),b=$('#al_b'),nx=alFlip?a:b,pv=alFlip?b:a;alFlip=!alFlip;
   nx.onload=()=>{pv.classList.remove('on');nx.style.animation='none';void nx.offsetWidth;nx.style.animation='';nx.classList.add('on')};const u=album[ai++%album.length];if(nx.getAttribute('src')===u&&nx.complete)nx.onload();else nx.src=u}
 $('#s_photos').addEventListener('change',e=>{album.forEach(u=>URL.revokeObjectURL(u));
   album=[...e.target.files].filter(f=>/^image\/(jpeg|png|gif|webp)$/.test(f.type)||/\.(jpe?g|png|gif|webp)$/i.test(f.name)).sort((x,y)=>x.name.localeCompare(y.name,'ja',{numeric:true})).map(f=>URL.createObjectURL(f));
@@ -507,6 +520,7 @@ function showPost(p){
   showPanel('post');
 }
 function cycleStep(){
+  if(paused)return;
   if(newQ.length){showPost(newQ.shift());return}
   if(altPost&&posts.length){altPost=false;showPost(posts[Math.random()*posts.length|0]);return}
   altPost=true;const q=SEQ();seqI=(seqI+1)%q.length;showPanel(q[seqI]);
@@ -518,20 +532,25 @@ function hidePost(){if(!curPost||!db)return;const id=curPost.id;db.ref(ROOT+'/po
 
 /* 開始前：カウントダウンとQR案内を交互に表示 */
 let wI=0;
-setInterval(()=>{if(SC[cur].id!=='wait')return;wI=db?wI^1:0;const k=wI?'qr':'cd';
+setInterval(()=>{if(SC[cur].id!=='wait'||paused)return;wI=canSend()?wI^1:0;const k=wI?'qr':'cd';
   document.querySelectorAll('#s-wait .wp').forEach(p=>{const on=p.dataset.w===k;if(on&&!p.classList.contains('on')){p.style.animation='none';void p.offsetWidth;p.style.animation=''}p.classList.toggle('on',on)})},15000);
 
 /* ---------- Firebase受信 ---------- */
 const ROOT=window.BONENKAI_ROOT||'bonenkai/2026';
 function b64blob(chunks,type){const b=atob(chunks.join(''));const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Blob([u],{type:type||'audio/mpeg'})}
+function makeQR(){
+  if(!window.qrcode||!/^https?:/.test(location.protocol)||!canSend())return;
+  const url=new URL('send.html',location.href).href,q=qrcode(0,'M');q.addData(url);q.make();
+  const svg=q.createSvgTag({cellSize:8,margin:0,scalable:true});
+  ['qr_big','qr_small','qr_wait','qr_ov'].forEach(id=>{document.getElementById(id).innerHTML=svg});
+  if(canSend())document.body.classList.add('live');
+}
 function initLive(){
   const cfg=window.FB_CONFIG;
   if(!cfg||!cfg.databaseURL||!window.firebase){$('#st').textContent='受信：未設定（config.js）';return}
   try{firebase.initializeApp(cfg);db=firebase.database()}catch(e){$('#st').textContent='受信：接続エラー';return}
   document.body.classList.add('live');
   db.ref('.info/connected').on('value',s=>{$('#st').textContent=s.val()?`受信：接続中（投稿${posts.length}・曲${songs.length}）`:'受信：再接続中…'});
-  const url=new URL('send.html',location.href).href;
-  if(window.qrcode){const q=qrcode(0,'M');q.addData(url);q.make();const svg=q.createSvgTag({cellSize:8,margin:0,scalable:true});['qr_big','qr_small','qr_wait'].forEach(id=>{document.getElementById(id).innerHTML=svg})}
   const t0=Date.now()-30000;
   db.ref(ROOT+'/posts').on('child_added',s=>{const v=s.val();if(!v||v.hidden||(!v.text&&!v.img))return;const p={id:s.key,name:String(v.name||'').slice(0,30),text:String(v.text||'').slice(0,200),img:v.img};
     posts.push(p);if((v.ts||0)>t0)newQ.push(p);$('#st').textContent=`受信：接続中（投稿${posts.length}・曲${songs.length}）`});
@@ -571,6 +590,10 @@ $('#b_fan').addEventListener('click',()=>{fanfare();burst()});
 $('#b_roll').addEventListener('click',drumroll);
 $('#b_full').addEventListener('click',full);
 $('#b_skip').addEventListener('click',skip);
+function toggleQR(){if($('#qr_ov').innerHTML)$('#qov').classList.toggle('on')}
+function togglePause(){paused=!paused;$('#b_pause').textContent=paused?'切替再開':'切替停止';$('#b_pause').classList.toggle('hot',paused)}
+$('#b_qr').addEventListener('click',toggleQR);
+$('#b_pause').addEventListener('click',togglePause);
 $('#b_start').addEventListener('click',()=>{initAudio();ctx.resume().catch(()=>{});$('#ov_start').hidden=true;go(cur);applyMusic()});
 
 const fields=$('#fields');
@@ -602,10 +625,12 @@ addEventListener('keydown',e=>{
   else if(k==='s'||k==='S')openSet();
   else if(k==='n'||k==='N')skip();
   else if(k==='x'||k==='X')hidePost();
+  else if(k==='q'||k==='Q')toggleQR();
+  else if(k==='z'||k==='Z')togglePause();
   else if(k==='h'||k==='H'){clearTimeout(idleT);document.body.classList.add('idle')}
 });
 
-render();clock();initLive();go(0);
+render();clock();initLive();makeQR();go(0);
 }
 </script>
 </body>
