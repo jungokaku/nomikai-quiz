@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>忘年会 投稿</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@800&family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b2a21;--gold:#e9c46a;--gold2:#f7e6b0;--red:#d7263d;--ink:#f7f2e6;--mute:#b9cdc3;--field:#08221b;--line:rgba(233,196,106,.4)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#15493c,#0b2a21 60%,#04130e);color:var(--ink);font:16px/1.6 'Zen Maru Gothic','Hiragino Maru Gothic ProN',sans-serif}
+main{max-width:520px;margin:0 auto;padding:28px 18px 60px}
+h1{font-family:'Shippori Mincho B1',serif;font-size:34px;line-height:1.15;margin:4px 0 4px;color:var(--gold2)}
+.lead{margin:0 0 20px;color:var(--mute);font-size:14px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:16px}
+.tabs button{min-height:46px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:700}
+.tabs button[aria-selected=true]{background:var(--gold);color:#1d1606;border-color:var(--gold)}
+form{display:grid;gap:14px;background:rgba(6,22,17,.6);border:1px solid var(--line);border-radius:14px;padding:18px}
+form[hidden]{display:none}
+label{display:grid;gap:6px;font-size:14px;color:var(--mute)}
+input[type=text],textarea{font:inherit;font-size:16px;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--field);color:var(--ink);width:100%}
+textarea{min-height:110px;resize:vertical}
+input[type=file]{font-size:15px;color:var(--mute)}
+.pick{display:flex;align-items:center;justify-content:center;min-height:52px;border:1.5px dashed var(--line);border-radius:10px;color:var(--ink);font-weight:700;cursor:pointer}
+.pick input{position:absolute;width:1px;height:1px;opacity:0}
+.prev{display:none;max-width:100%;max-height:260px;border-radius:8px;margin:0 auto;background:#fff;padding:6px}
+.prev.on{display:block}
+.cnt{text-align:right;font-size:12px;color:var(--mute);margin-top:-8px}
+.go{min-height:52px;border:0;border-radius:11px;background:var(--red);color:#fff;font:inherit;font-size:17px;font-weight:700}
+.go:disabled{opacity:.5}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.note{margin:0;font-size:12px;color:var(--mute);line-height:1.6}
+.bar{height:8px;border-radius:4px;background:var(--field);overflow:hidden;display:none}
+.bar.on{display:block}.bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);padding:12px 18px;border-radius:10px;background:var(--gold);color:#1d1606;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}.toast.err{background:var(--red);color:#fff}
+.off{padding:14px;border:1px solid var(--red);border-radius:10px;color:var(--ink);display:none}
+.off.on{display:block}
+</style>
+</head>
+<body>
+<main>
+  <h1>忘年会へ投稿</h1>
+  <p class="lead">送った内容は、会場の画面に順番に表示されます。曲は会場で流れます。</p>
+  <p class="off" id="off">接続の設定がまだのため、送信できません（config.js を確認してください）。</p>
+
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" aria-selected="true" data-t="f_post">メッセージ・写真</button>
+    <button type="button" role="tab" aria-selected="false" data-t="f_song">曲を送る</button>
+  </div>
+
+  <form id="f_post">
+    <label>お名前（ニックネーム可・空欄でもOK）<input type="text" class="nm" maxlength="30" autocomplete="nickname"></label>
+    <label>メッセージ<textarea id="p_text" maxlength="120" placeholder="今年のひとこと、感謝の言葉など"></textarea></label>
+    <div class="cnt" id="p_cnt">0 / 120</div>
+    <label class="pick">写真を選ぶ（任意）<input type="file" id="p_img" accept="image/*"></label>
+    <img class="prev" id="p_prev" alt="選んだ写真">
+    <button class="go" type="submit">画面に送る</button>
+  </form>
+
+  <form id="f_song" hidden>
+    <label>お名前（空欄でもOK）<input type="text" class="nm" maxlength="30" autocomplete="nickname"></label>
+    <label class="pick" id="s_lbl">音楽ファイルを選ぶ（MP3など・15MBまで）<input type="file" id="s_file" accept="audio/*,.mp3,.m4a,.wav,.aac"></label>
+    <label>曲名<input type="text" id="s_title" maxlength="60" placeholder="ファイル名から自動で入ります"></label>
+    <div class="bar" id="s_bar"><i></i></div>
+    <p class="note">スマホに保存されている音楽ファイルを送れます。配信アプリ（Apple Music・Spotifyなど）の曲は送れません。会場で流してよい音源だけを送ってください。</p>
+    <button class="go" type="submit">曲を送る</button>
+  </form>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const ROOT=window.BONENKAI_ROOT||'bonenkai/2026',CHUNK=400000,MAXMB=15;
+let db=null;
+try{if(window.FB_CONFIG&&FB_CONFIG.databaseURL&&window.firebase){firebase.initializeApp(FB_CONFIG);db=firebase.database()}}catch(e){}
+if(!db)$('#off').classList.add('on');
+
+function toast(m,err){const t=$('#toast');t.textContent=m;t.classList.toggle('err',!!err);t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),3200)}
+
+/* tabs */
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  ['f_post','f_song'].forEach(id=>$('#'+id).hidden=id!==b.dataset.t)}));
+
+/* name memory */
+let saved='';try{saved=localStorage.getItem('bonenkai_name')||''}catch(e){}
+document.querySelectorAll('.nm').forEach(i=>{i.value=saved;i.addEventListener('input',()=>{document.querySelectorAll('.nm').forEach(j=>{if(j!==i)j.value=i.value});try{localStorage.setItem('bonenkai_name',i.value)}catch(e){}})});
+const nm=()=>document.querySelector('.nm').value.trim().slice(0,30);
+
+/* message + photo */
+$('#p_text').addEventListener('input',e=>{$('#p_cnt').textContent=`${e.target.value.length} / 120`});
+let imgData=null;
+function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const m=1280,r=Math.min(1,m/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.round(im.naturalWidth*r);c.height=Math.round(im.naturalHeight*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.8))};
+  im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
+$('#p_img').addEventListener('change',async e=>{const f=e.target.files[0];imgData=null;$('#p_prev').classList.remove('on');if(!f)return;
+  try{imgData=await shrink(f);$('#p_prev').src=imgData;$('#p_prev').classList.add('on')}catch(x){toast('この写真は読み込めませんでした',1)}});
+$('#f_post').addEventListener('submit',async e=>{e.preventDefault();if(!db)return toast('接続の設定がまだです',1);
+  const text=$('#p_text').value.trim();if(!text&&!imgData)return toast('メッセージか写真を入れてください',1);
+  const btn=e.target.querySelector('.go');btn.disabled=true;btn.textContent='送信中…';
+  try{await db.ref(ROOT+'/posts').push({name:nm(),text,img:imgData||null,ts:firebase.database.ServerValue.TIMESTAMP});
+    $('#p_text').value='';$('#p_cnt').textContent='0 / 120';$('#p_img').value='';imgData=null;$('#p_prev').classList.remove('on');
+    toast('送信しました！画面に順番に表示されます')}
+  catch(x){toast('送信できませんでした。電波を確認してもう一度',1)}
+  btn.disabled=false;btn.textContent='画面に送る'});
+
+/* song */
+$('#s_file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;
+  if(f.size>MAXMB*1024*1024){toast(`${MAXMB}MBまでのファイルにしてください`,1);e.target.value='';return}
+  $('#s_title').value=f.name.replace(/\.[^.]+$/,'').slice(0,60);$('#s_lbl').firstChild.textContent=f.name+' ';});
+const readB64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=rej;r.readAsDataURL(f)});
+$('#f_song').addEventListener('submit',async e=>{e.preventDefault();if(!db)return toast('接続の設定がまだです',1);
+  const f=$('#s_file').files[0];if(!f)return toast('音楽ファイルを選んでください',1);
+  const btn=e.target.querySelector('.go'),bar=$('#s_bar'),fill=bar.querySelector('i');btn.disabled=true;btn.textContent='送信中…';bar.classList.add('on');fill.style.width='0';
+  try{const b64=await readB64(f),n=Math.ceil(b64.length/CHUNK),id=db.ref(ROOT+'/songs').push().key;
+    for(let i=0;i<n;i++){await db.ref(`${ROOT}/songData/${id}/${i}`).set(b64.slice(i*CHUNK,(i+1)*CHUNK));fill.style.width=Math.round((i+1)/n*100)+'%'}
+    await db.ref(`${ROOT}/songs/${id}`).set({name:nm(),title:($('#s_title').value.trim()||f.name).slice(0,60),type:f.type||'audio/mpeg',n,size:f.size,ts:firebase.database.ServerValue.TIMESTAMP});
+    $('#s_file').value='';$('#s_title').value='';$('#s_lbl').firstChild.textContent='音楽ファイルを選ぶ（MP3など・15MBまで）';
+    toast('曲を送りました！順番に流れます')}
+  catch(x){toast('送信できませんでした。電波を確認してもう一度',1)}
+  btn.disabled=false;btn.textContent='曲を送る';setTimeout(()=>bar.classList.remove('on'),800)});
+}
+</script>
+</body>
+</html>
